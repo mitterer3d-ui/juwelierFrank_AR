@@ -29,19 +29,35 @@
   </div>
 
   <header class="topbar">
-    <div class="brand">
-      <span class="brand-name" id="brandName">Juwelier</span>
-      <span class="brand-sub">AR-Anprobe</span>
+    <div class="topbar-left">
+      <button id="btnHome" class="icon-btn hidden" aria-label="Zur Startseite" title="Zur Startseite">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg>
+      </button>
+      <div class="brand">
+        <span class="brand-name" id="brandName">Juwelier</span>
+        <span class="brand-sub">AR-Anprobe</span>
+      </div>
     </div>
     <button id="btnFlip" class="icon-btn hidden" aria-label="Kamera wechseln" title="Kamera wechseln">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5.2-2M15 13a3 3 0 0 1-5.2 2"/><path d="M14.5 9.5v1.7h-1.7M9.5 16.5v-1.7h1.7"/></svg>
     </button>
   </header>
 
-  <div id="hint" class="hint hidden">Halte deine Hand mit dem Handrücken zur Kamera</div>
+  <div id="hint" class="hint hidden">
+    <div>Ganze Hand ins Bild halten, Handrücken zur Kamera</div>
+    <div class="hint-sub" id="hintSub"></div>
+  </div>
+  <div id="toast" class="toast hidden"></div>
 
-  <section class="sheet" id="sheet">
+  <section class="sheet collapsed" id="sheet">
     <button id="btnShot" class="shutter" aria-label="Foto aufnehmen" title="Foto aufnehmen"></button>
+    <button id="sheetToggle" class="sheet-bar" aria-expanded="false">
+      <span class="sheet-title" id="sheetTitle"></span>
+      <span class="sheet-action"><span id="sheetActionText">Auswahl</span>
+        <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>
+      </span>
+    </button>
+    <div class="sheet-body">
     <div class="ring-list" id="ringList"></div>
     <div class="row">
       <span class="label">Metall</span>
@@ -54,6 +70,7 @@
     <div class="row">
       <span class="label">Passform</span>
       <input type="range" id="fit" min="0.8" max="1.25" step="0.01" value="1" aria-label="Ringgröße feinjustieren">
+    </div>
     </div>
   </section>
 

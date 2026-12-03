@@ -31,7 +31,12 @@ const state = {
 
 const ringScene = new RingScene($('gl'));
 const smoother = new LandmarkSmoother(CONFIG.smoothing);
-let tracker = null;
+let tracker = null;          // { landmarker, delegate }
+let detectErrors = 0;
+let everDetected = false;
+let trackerStartedAt = 0;
+let switchingDelegate = false;
+let fps = 0, fpsFrames = 0, fpsSince = 0;
 let stream = null;
 let mockHand = null;
 let lostFrames = 0;
@@ -59,6 +64,8 @@ async function init() {
   $('btnFlip').addEventListener('click', flipCamera);
   $('btnShot').addEventListener('click', takePhoto);
   $('btnClosePhoto').addEventListener('click', () => $('photo').classList.add('hidden'));
+  $('btnHome').addEventListener('click', goHome);
+  $('sheetToggle').addEventListener('click', () => setSheetOpen($('sheet').classList.contains('collapsed')));
 
   ringScene.setMetal(state.metal);
   requestAnimationFrame(loop);
@@ -85,19 +92,25 @@ async function start(mock) {
     if (mock) {
       state.mock = true;
       stage.classList.add('mock');
-      mockHand = new MockHand(ringScene.scene);
+      mockHand ??= new MockHand(ringScene.scene);
+      mockHand.group.visible = true;
       ringScene.occluder.visible = false; // die Demo-Hand verdeckt den Ring selbst
     } else {
       if (!window.isSecureContext) {
         throw new Error('Die Kamera funktioniert nur über HTTPS (z. B. GitHub Pages) oder auf localhost.');
       }
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('Dieser Browser unterstützt keinen Kamerazugriff.');
-      const [t] = await Promise.all([createHandTracker(), startCamera(state.facing)]);
+      const [t] = await Promise.all([
+        tracker ? Promise.resolve(tracker) : createHandTracker(params.has('cpu') ? 'CPU' : 'GPU'),
+        startCamera(state.facing),
+      ]);
       tracker = t;
+      trackerStartedAt = performance.now();
       $('btnFlip').classList.remove('hidden');
       showHint(true);
     }
     state.running = true;
+    $('btnHome').classList.remove('hidden');
     $('start').classList.add('hidden');
   } catch (err) {
     console.error(err);
@@ -125,7 +138,11 @@ async function startCamera(facing) {
   stopCamera();
   stream = await navigator.mediaDevices.getUserMedia({
     audio: false,
-    video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+    // Seitenverhältnis wie der Bildschirm anfordern (Hochformat am Handy), sonst zeigt
+    // object-fit: cover nur einen schmalen, stark gezoomten Streifen des Kamerabilds
+    video: window.innerHeight > window.innerWidth
+      ? { facingMode: { ideal: facing }, width: { ideal: 720 }, height: { ideal: 1280 }, aspectRatio: { ideal: 9 / 16 } }
+      : { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 }, aspectRatio: { ideal: 16 / 9 } },
   });
   video.srcObject = stream;
   await video.play();
@@ -167,10 +184,12 @@ function loop(now) {
     const { points, pxPerCm } = mockLandmarks(now / 1000, W, visibleH);
     mockHand.update(points, pxPerCm);
     handleHand(points, true, 1);
-  } else if (state.running && tracker && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+  } else if (state.running && tracker && !switchingDelegate && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
     lastVideoTime = video.currentTime;
-    const result = tracker.detectForVideo(video, now);
-    if (result.landmarks?.length) {
+    const result = detect(now);
+    countFps(now);
+    if (result?.landmarks?.length) {
+      everDetected = true;
       const points = smoother.filter(toScreen(result.landmarks[0]), now);
       const cat = result.handedness?.[0]?.[0];
       let isRight = cat ? cat.categoryName === 'Right' : null;
@@ -182,8 +201,76 @@ function loop(now) {
     if (++frameCount % 15 === 0) updateExposure();
   }
 
+  if (state.running && !state.mock) updateStatusLine();
   if (DEBUG) drawDebug();
   ringScene.render();
+}
+
+// Erkennung mit Fehlerbehandlung: Fehler oder eine stumme GPU (keine Hand nach 8 s) -> auf CPU umschalten
+let lastTimestamp = 0;
+function detect(now) {
+  const ts = Math.max(now, lastTimestamp + 1); // Zeitstempel müssen streng steigen
+  lastTimestamp = ts;
+  try {
+    const result = tracker.landmarker.detectForVideo(video, ts);
+    detectErrors = 0;
+    if (tracker.delegate === 'GPU' && !everDetected && performance.now() - trackerStartedAt > 8000) {
+      switchDelegate('CPU', 'Keine Hand gefunden – Handerkennung auf CPU umgestellt.');
+    }
+    return result;
+  } catch (err) {
+    console.error('Handerkennung fehlgeschlagen:', err);
+    if (++detectErrors >= 3) {
+      if (tracker.delegate === 'GPU') switchDelegate('CPU', 'GPU-Fehler – Handerkennung auf CPU umgestellt.');
+      else showToast(`Fehler bei der Handerkennung: ${err?.message ?? err}`, 8000);
+    }
+    return null;
+  }
+}
+
+async function switchDelegate(delegate, message) {
+  if (switchingDelegate) return;
+  switchingDelegate = true;
+  showToast(message);
+  try {
+    const old = tracker;
+    tracker = await createHandTracker(delegate);
+    old?.landmarker?.close?.();
+    trackerStartedAt = performance.now();
+    everDetected = false;
+    detectErrors = 0;
+  } catch (err) {
+    console.error(err);
+    showToast(`Handerkennung konnte nicht gestartet werden: ${err?.message ?? err}`, 8000);
+  } finally {
+    switchingDelegate = false;
+  }
+}
+
+function countFps(now) {
+  fpsFrames++;
+  if (now - fpsSince >= 1000) { fps = Math.round((fpsFrames * 1000) / (now - fpsSince)); fpsFrames = 0; fpsSince = now; }
+}
+
+// Kleine Statuszeile im Hinweis – hilft bei der Fehlersuche am Gerät
+let statusUpdatedAt = 0;
+function updateStatusLine() {
+  const now = performance.now();
+  if (now - statusUpdatedAt < 500) return;
+  statusUpdatedAt = now;
+  const parts = [tracker ? `Erkennung: ${tracker.delegate}` : 'Erkennung lädt …'];
+  if (fps) parts.push(`${fps} fps`);
+  if (video.videoWidth) parts.push(`Kamera ${video.videoWidth}×${video.videoHeight}`);
+  $('hintSub').textContent = parts.join(' · ');
+}
+
+let toastTimer = 0;
+function showToast(text, ms = 4000) {
+  const el = $('toast');
+  el.textContent = text;
+  el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), ms);
 }
 
 // MediaPipe liefert normierte Koordinaten (0..1) im Kamerabild -> Pixel auf dem Bildschirm
@@ -245,6 +332,37 @@ function updateExposure() {
 
 // ---------------------------------------------------------------- Oberfläche
 
+function goHome() {
+  state.running = false;
+  stopCamera();
+  video.srcObject = null;
+  ringScene.setPose(null);
+  if (mockHand) mockHand.group.visible = false;
+  ringScene.occluder.visible = true;
+  state.mock = false;
+  stage.classList.remove('mock', 'mirrored');
+  smoother.reset();
+  lastPoints = null;
+  lostFrames = 0;
+  showHint(false);
+  $('btnFlip').classList.add('hidden');
+  $('btnHome').classList.add('hidden');
+  $('photo').classList.add('hidden');
+  $('btnStart').disabled = false;
+  setStatus('');
+  $('start').classList.remove('hidden');
+}
+
+function setSheetOpen(open) {
+  $('sheet').classList.toggle('collapsed', !open);
+  $('sheetToggle').setAttribute('aria-expanded', String(open));
+  $('sheetActionText').textContent = open ? 'Ausblenden' : 'Auswahl';
+}
+
+function updateSheetTitle() {
+  $('sheetTitle').textContent = state.ring.name;
+}
+
 function buildUI() {
   const list = $('ringList');
   for (const item of CATALOG) {
@@ -302,6 +420,7 @@ function selectFinger(key) {
 }
 
 function markActive() {
+  updateSheetTitle();
   document.querySelectorAll('[data-ring]').forEach((el) => el.classList.toggle('active', el.dataset.ring === state.ring.id));
   document.querySelectorAll('[data-metal]').forEach((el) => el.classList.toggle('active', el.dataset.metal === state.metal));
   document.querySelectorAll('[data-finger]').forEach((el) => el.classList.toggle('active', el.dataset.finger === state.finger));

@@ -21,6 +21,8 @@ Ringe virtuell am eigenen Finger anprobieren, auf dem Handy oder Tablet und dire
 - **Passform-Regler** zur Feinjustierung der Größe
 - **Foto** mit Schriftzug des Juweliers, speichern oder teilen
 - **Realistische Darstellung:** Spiegelungen per Umgebungslicht, Diamant-Facetten mit Farbspiel, die Ringrückseite wird vom Finger verdeckt, die Belichtung passt sich an das Kamerabild an
+- **Einklappbares Bedienfeld** für ein großes Kamerabild und **Home-Button** zurück zur Startseite
+- **Automatischer Wechsel auf CPU-Erkennung**, wenn die GPU-Erkennung fehlschlägt oder nach 8 s noch keine Hand gefunden hat. Eine Statuszeile im Hinweis zeigt Erkennungsart, Bildrate und Kameraauflösung.
 - **Demo-Modus ohne Kamera** zum Vorführen am PC
 
 ## Schnellstart: auf GitHub Pages veröffentlichen
@@ -55,6 +57,13 @@ Am PC funktioniert die Webcam auf `localhost`. Zum Testen am Handy im WLAN brauc
 |---|---|
 | `?mock` | Startet direkt den Demo-Modus mit animierter Hand (ohne Kamera) |
 | `?debug` | Zeigt die erkannten Handpunkte, links/rechts und den Innenradius des Rings |
+| `?cpu` | Handerkennung auf der CPU statt GPU (falls die GPU-Variante auf einem Gerät nicht funktioniert) |
+
+## Tipps für die Anprobe
+
+- Handy ca. 30–40 cm über der Hand halten, sodass die **ganze Hand inklusive Handgelenk** im Bild ist. Ist nur ein Teil der Hand zu sehen, findet die Erkennung sie nicht.
+- Gleichmäßiges Licht und ein ruhiger, kontrastreicher Hintergrund helfen.
+- Finger leicht gespreizt halten.
 
 ## Projektstruktur
 
