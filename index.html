@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111014">
+  <meta name="description" content="Ringe virtuell am eigenen Finger anprobieren – direkt im Browser, ohne App-Installation.">
+  <title>Ring-Anprobe AR</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%92%8D%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- Bibliotheken direkt vom CDN, kein Build-Schritt nötig -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+        "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.mjs"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Bühne: Kamerabild, 3D-Ring darüber, optionales Debug-Overlay -->
+  <div id="stage">
+    <video id="cam" playsinline muted autoplay></video>
+    <canvas id="gl"></canvas>
+    <canvas id="dbg"></canvas>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-name" id="brandName">Juwelier</span>
+      <span class="brand-sub">AR-Anprobe</span>
+    </div>
+    <button id="btnFlip" class="icon-btn hidden" aria-label="Kamera wechseln" title="Kamera wechseln">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5.2-2M15 13a3 3 0 0 1-5.2 2"/><path d="M14.5 9.5v1.7h-1.7M9.5 16.5v-1.7h1.7"/></svg>
+    </button>
+  </header>
+
+  <div id="hint" class="hint hidden">Halte deine Hand mit dem Handrücken zur Kamera</div>
+
+  <section class="sheet" id="sheet">
+    <button id="btnShot" class="shutter" aria-label="Foto aufnehmen" title="Foto aufnehmen"></button>
+    <div class="ring-list" id="ringList"></div>
+    <div class="row">
+      <span class="label">Metall</span>
+      <div class="chips" id="metalChips"></div>
+    </div>
+    <div class="row">
+      <span class="label">Finger</span>
+      <div class="chips" id="fingerChips"></div>
+    </div>
+    <div class="row">
+      <span class="label">Passform</span>
+      <input type="range" id="fit" min="0.8" max="1.25" step="0.01" value="1" aria-label="Ringgröße feinjustieren">
+    </div>
+  </section>
+
+  <!-- Startbildschirm -->
+  <div id="start" class="overlay">
+    <div class="start-card">
+      <div class="start-mark">◇</div>
+      <h1 id="startBrand">Juwelier</h1>
+      <p class="start-lead">Probieren Sie unsere Ringe virtuell an – direkt an Ihrer Hand.</p>
+      <button id="btnStart" class="btn-primary">Anprobe starten</button>
+      <button id="btnDemo" class="btn-link">Demo ohne Kamera</button>
+      <p id="startStatus" class="start-status"></p>
+      <p class="privacy">Das Kamerabild wird ausschließlich auf Ihrem Gerät verarbeitet und nicht übertragen oder gespeichert.</p>
+    </div>
+  </div>
+
+  <!-- Foto-Vorschau -->
+  <div id="photo" class="overlay hidden">
+    <div class="photo-card">
+      <img id="photoImg" alt="Foto mit Ring">
+      <div class="photo-actions">
+        <button id="btnShare" class="btn-primary">Teilen</button>
+        <a id="btnDownload" class="btn-secondary" download="ring-anprobe.jpg">Speichern</a>
+        <button id="btnClosePhoto" class="btn-link">Zurück</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
