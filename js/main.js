@@ -15,7 +15,7 @@ const $ = (id) => document.getElementById(id);
 
 const stage = $('stage');
 const video = $('cam');
-const dbgCanvas = $('dbg');
+const dbgCanvas = $('debugLayer'); // nicht 'dbg' nennen: kollidiert mit MediaPipe (globale Variable)
 const dbg = dbgCanvas.getContext('2d');
 
 const state = {

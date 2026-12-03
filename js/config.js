@@ -1,7 +1,7 @@
 // Zentrale Einstellungen – hier passt man die App an den Juwelier an.
 export const CONFIG = {
   // Name und Untertitel, die in der App und auf den Fotos erscheinen
-  brandName: 'Juwelier Muster',
+  brandName: 'Juwelier Frank',
 
   // Position des Rings zwischen Fingerknöchel (0) und Mittelgelenk (1)
   ringPosition: 0.42,

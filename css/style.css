@@ -23,7 +23,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #stage.mirrored video, #stage.mirrored canvas { transform: scaleX(-1); }
 #stage.mock { background: radial-gradient(120% 90% at 50% 35%, #4a4038 0%, #221d1a 55%, #121010 100%); }
 #stage.mock video { display: none; }
-#dbg { pointer-events: none; }
+#debugLayer { pointer-events: none; }
 
 /* ---------- Kopfzeile ---------- */
 .topbar {

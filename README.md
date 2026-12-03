@@ -25,18 +25,18 @@ Ringe virtuell am eigenen Finger anprobieren, auf dem Handy oder Tablet und dire
 
 ## Schnellstart: auf GitHub Pages veröffentlichen
 
-1. Auf GitHub ein neues Repository anlegen, z. B. `ring-anprobe`.
+1. Auf GitHub ein neues Repository anlegen, hier `juwelierFrank_AR`.
 2. Den Inhalt dieses Ordners hochladen (per Web-Upload „Add file → Upload files“ oder mit git):
    ```bash
    git init
    git add .
    git commit -m "Phase 1: AR-Ring-Anprobe Prototyp"
    git branch -M main
-   git remote add origin https://github.com/BENUTZERNAME/ring-anprobe.git
+   git remote add origin https://github.com/mitterer3d-ui/juwelierFrank_AR.git
    git push -u origin main
    ```
 3. Im Repository unter **Settings → Pages** bei *Source* „Deploy from a branch“ wählen, dann Branch `main` und Ordner `/ (root)` einstellen und speichern.
-4. Nach ca. 1 Minute läuft die App unter `https://BENUTZERNAME.github.io/ring-anprobe/`.
+4. Nach ca. 1 Minute läuft die App unter `https://mitterer3d-ui.github.io/juwelierFrank_AR/`.
 
 Die Adresse am Handy öffnen (oder als QR-Code ins Schaufenster stellen) und auf **„Anprobe starten“** tippen. Der Kamerazugriff funktioniert nur über **HTTPS**, und GitHub Pages erfüllt das automatisch.
 
